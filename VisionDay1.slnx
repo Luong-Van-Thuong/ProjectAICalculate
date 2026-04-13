@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="CalldllCPlus/CalldllCPlus.csproj" />
+  <Project Path="VisionDay1/VisionDay1.vcxproj" Id="8b3cec7a-f782-4ce7-b8a8-107ba3438698" />
+</Solution>

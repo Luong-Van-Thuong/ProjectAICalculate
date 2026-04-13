@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Gpu" Version="1.16.3" />
+    <PackageReference Include="OpenCvSharp4" Version="4.13.0.20260330" />
+    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.13.0.20260330" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260302" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.5" />
+    <PackageReference Include="System.Numerics.Tensors" Version="10.0.5" />
+  </ItemGroup>
+
+  <!--
+    FIX PERFORMANCE: C# Debug mode tự động load C++ Debug DLL (không có optimization = chậm 5-10x).
+    Target này chạy SAU khi C# build, ghi đè bằng Release C++ DLL + Release OpenCV DLL.
+    Chỉ chạy khi Configuration = Debug để Release mode không bị ảnh hưởng.
+  -->
+  <Target Name="UseReleaseCppDll" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <Copy SourceFiles="..\x64\Release\VisionDay1.dll"
+          DestinationFolder="$(OutputPath)"
+          OverwriteReadOnlyFiles="true"
+          Condition="Exists('..\x64\Release\VisionDay1.dll')" />
+    <Copy SourceFiles="D:\OpenCV\opencv\build\x64\vc16\bin\opencv_world4120.dll"
+          DestinationFolder="$(OutputPath)"
+          OverwriteReadOnlyFiles="true"
+          Condition="Exists('D:\OpenCV\opencv\build\x64\vc16\bin\opencv_world4120.dll')" />
+    <Message Text="[UseReleaseCppDll] Đã copy Release VisionDay1.dll + opencv_world4120.dll vào Debug output." Importance="high" />
+  </Target>
+
+</Project>

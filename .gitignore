@@ -1,0 +1,72 @@
+## [SYSTEM] ########################################################
+*.exe
+*.dll
+*.lib
+*.pdb
+*.exp
+*.ilk
+*.aps
+*.ncb
+*.user
+*.suo
+*.cache
+*.opendb
+
+## [VISUAL STUDIO] #################################################
+.vs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+ARM/
+ARM64/
+*.vsp
+*.esd
+*.mdf
+*.ldf
+*.tlog
+*.lastbuildstate
+*.unsuccessfulbuild
+*.obj
+*.iobj
+*.ipdb
+*.pch
+*.idb
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.rsp
+*.pgc
+*.pgd
+*.meta
+*.tlog
+*.filters
+*.user
+
+## [C# / .NET] #####################################################
+bin/
+obj/
+TestResults/
+*.sublime-project
+*.sublime-workspace
+.vscode/
+
+## [C++ NATIVE / AI SPECIFIC] ######################################
+# Loại bỏ các file log của AI framework (nếu dùng OpenCV/TensorRT)
+*.log
+*.bak
+ipch/
+.db/
+*.opendb
+
+# Loại bỏ các Model AI (Trừ khi ông muốn quản lý Model bằng Git LFS)
+# Thường Model rất nặng, nên để ở thư mục riêng và ignore
+/Models/*.onnx
+/Models/*.engine
+/Models/*.weights
+/Models/*.pb
+
+## [OTHERS] ########################################################
+.DS_Store
+Thumbs.db
