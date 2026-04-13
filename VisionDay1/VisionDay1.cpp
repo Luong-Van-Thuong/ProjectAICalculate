@@ -1,11 +1,16 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <cmath>
 #include <NvInfer.h>
 #include <cuda_runtime_api.h>
 #include <opencv2/opencv.hpp>
 
 using namespace nvinfer1;
+
+// Pre-computed constants (avoid redundant calculations)
+constexpr float PI_CONSTANT = 3.14159265359f;
+constexpr float DEG_PER_RAD = 180.0f / PI_CONSTANT;
 
 class Logger : public ILogger {
 public:
@@ -84,34 +89,54 @@ extern "C"
         cudaMemcpyAsync(hostOutputPinned, buffers[1], 1 * 6 * 8400 * sizeof(float), cudaMemcpyDeviceToHost, stream);
         cudaStreamSynchronize(stream);
 
-        // Tìm cam1 (class 4) và cam2 (class 5)
-        auto findBest = [&](int classIdx) -> cv::Point2f {
-            float maxScore = -1.0f;
-            int bestIdx = -1;
-            float* scoreData = hostOutputPinned + (classIdx * 8400);
-            for (int i = 0; i < 8400; i++) {
-                if (scoreData[i] > maxScore) {
-                    maxScore = scoreData[i];
-                    bestIdx = i;
-                }
-            }
-            if (bestIdx != -1) {
-                float rx = (float)width / 640.0f;
-                float ry = (float)height / 640.0f;
-                float cx = hostOutputPinned[0 * 8400 + bestIdx] * rx;
-                float cy = hostOutputPinned[1 * 8400 + bestIdx] * ry;
-                return cv::Point2f(cx, cy);
-            }
-            return cv::Point2f(0, 0);
-            };
+        // OPTIMIZATION: Pre-compute scale factors once instead of per-call
+        float rx = (float)width / 640.0f;
+        float ry = (float)height / 640.0f;
 
-        cv::Point2f c1 = findBest(4);
-        cv::Point2f c2 = findBest(5);
+        // Fused detection: find both cam1 and cam2 in optimized manner
+        float maxScore1 = -1.0f, maxScore2 = -1.0f;
+        int bestIdx1 = -1, bestIdx2 = -1;
+        float* scoreData1 = hostOutputPinned + (4 * 8400);  // class 4 offset
+        float* scoreData2 = hostOutputPinned + (5 * 8400);  // class 5 offset
 
-        outRes[0] = c1.x; outRes[1] = c1.y;
-        outRes[2] = c2.x; outRes[3] = c2.y;
-        outRes[4] = (c1 != cv::Point2f(0, 0) && c2 != cv::Point2f(0, 0))
-            ? (float)(atan2(c2.y - c1.y, c2.x - c1.x) * 180.0 / 3.14159265)
+        // Single pass through data for both classes (better cache locality)
+        for (int i = 0; i < 8400; i++) {
+            float score1 = scoreData1[i];
+            float score2 = scoreData2[i];
+
+            if (score1 > maxScore1) {
+                maxScore1 = score1;
+                bestIdx1 = i;
+            }
+            if (score2 > maxScore2) {
+                maxScore2 = score2;
+                bestIdx2 = i;
+            }
+        }
+
+        // Extract results
+        float cx1 = 0.0f, cy1 = 0.0f, cx2 = 0.0f, cy2 = 0.0f;
+
+        if (bestIdx1 != -1) {
+            cx1 = hostOutputPinned[0 * 8400 + bestIdx1] * rx;
+            cy1 = hostOutputPinned[1 * 8400 + bestIdx1] * ry;
+        }
+
+        if (bestIdx2 != -1) {
+            cx2 = hostOutputPinned[0 * 8400 + bestIdx2] * rx;
+            cy2 = hostOutputPinned[1 * 8400 + bestIdx2] * ry;
+        }
+
+        outRes[0] = cx1;
+        outRes[1] = cy1;
+        outRes[2] = cx2;
+        outRes[3] = cy2;
+
+        // OPTIMIZATION: Use pre-computed constant instead of division
+        // Avoid: (180.0 / 3.14159265) — compute once at compile-time
+        bool hasValidPoints = (bestIdx1 != -1 && bestIdx2 != -1);
+        outRes[4] = hasValidPoints 
+            ? (float)std::atan2(cy2 - cy1, cx2 - cx1) * DEG_PER_RAD
             : 0.0f;
     }
 
